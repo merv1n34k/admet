@@ -755,7 +755,7 @@ OPERATIONS: tuple[Operation, ...] = (
                 default=False,
                 description="Record video as well as fluidics; needs a live camera",
             ),
-            _whole("recording_max_frames", "Frame limit", 100_000, minimum=0),
+            _whole("recording_max_frames", "Frame limit", 0, minimum=0),
             _number("recording_max_seconds", "Time limit", 0.0, unit="s"),
         ),
         # No camera requirement: a fluidics-only run measures fluidics, and a rig

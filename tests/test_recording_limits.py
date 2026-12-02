@@ -1,9 +1,14 @@
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 
 from admet.engines.acquisition.camera.acquisition import CameraAcquisitionThread
-from admet.engines.acquisition.recording import _frame_limit, _positive_or_none
+from admet.engines.acquisition.recording import RecordingRun, _frame_limit, _positive_or_none
+from admet.engines.acquisition.settings import RECORDING_SETTINGS
+from admet.workflows.operations import OPERATIONS
 
 
 class FakeCamera:
@@ -57,6 +62,49 @@ class RecordingLimitTests(unittest.TestCase):
         self.assertEqual(_positive_or_none(2.5), 2.5)
         self.assertEqual(_frame_limit(100_000), 100_000)
         self.assertIsInstance(_frame_limit(100_000), int)
+
+
+class FakeControl:
+    def start_recording(self, _settings) -> str:
+        return "fluidics.csv"
+
+    def stop_recording(self) -> None:
+        pass
+
+
+class RecordingStopTests(unittest.TestCase):
+    def test_a_recording_has_no_frame_limit_unless_one_is_set(self):
+        operation = next(op for op in OPERATIONS if op.id == "start_recording")
+        operation_default = next(p.default for p in operation.params if p.name == "recording_max_frames")
+        self.assertEqual(operation_default, 0)
+        default = RECORDING_SETTINGS.defaults()["recording_max_frames"]
+        self.assertEqual(default, 0)
+        thread, writer = _thread()
+        thread.start_recording(writer, max_frames=_frame_limit(default))
+
+        for _ in range(1000):
+            thread.process_frame(FRAME)
+
+        self.assertTrue(thread.recording)
+        self.assertEqual(writer.frame_count, 1000)
+
+    def test_a_recording_stopped_by_its_limit_says_so(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        thread = CameraAcquisitionThread(FakeCamera())
+        run = RecordingRun(root, thread, FakeControl(), writer_factory=lambda *_args: FakeWriter())
+
+        with self.assertLogs("admet.engines.acquisition.camera.acquisition", "WARNING"):
+            run.start_recording("limited", width=4, height=4, fps=24.0, max_frames=2)
+            for _ in range(5):
+                thread.process_frame(FRAME)
+
+        self.assertEqual(run.recordings[-1]["stopped_by"], "frame_limit")
+        self.assertEqual(run.recordings[-1]["frames_recorded"], 2)
+
+        run.start_recording("by_hand", width=4, height=4, fps=24.0)
+        thread.process_frame(FRAME)
+        self.assertEqual(run.stop_recording().stopped_by, "stop")
 
 
 class RecordingPauseTests(unittest.TestCase):

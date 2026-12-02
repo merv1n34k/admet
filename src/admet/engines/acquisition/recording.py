@@ -73,6 +73,7 @@ class RecordingMetadata:
     frames_written: int | None = None
     video_path: str = ""
     video_candidates: list[str] = field(default_factory=list)
+    stopped_by: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         data = dict(self.__dict__)
@@ -165,8 +166,10 @@ class RecordingRun:
         writer_frame_count = _writer_frame_count(self.camera)
         if self.camera.recording:
             frames_recorded = self.camera.stop_recording()
+            stopped_by = "stop"
         else:
             frames_recorded = _last_recording_frames(self.camera)
+            stopped_by = str(getattr(self.camera, "stopped_by", "") or "")
         writer_frame_count = _writer_frame_count(self.camera) or writer_frame_count
         self.control.stop_recording()
 
@@ -183,6 +186,7 @@ class RecordingRun:
         self.current.duration_s = max(0.0, now - self.current.started_monotonic_s)
         self.current.frames_recorded = frames_recorded
         self.current.frames_written = writer_frame_count
+        self.current.stopped_by = stopped_by
         frame_count = frames_recorded if frames_recorded is not None else writer_frame_count
         if frame_count is not None and self.current.duration_s > 0:
             self.current.acquisition_fps = float(frame_count) / self.current.duration_s

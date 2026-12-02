@@ -94,8 +94,8 @@ RECORDING_SETTINGS = ParamSchema(
             "camera that happens to be live cannot add a file nobody wanted",
         ),
         # Each frame is written as its own file, so an unattended recording can fill
-        # the disk. Recording stops once either limit is reached; 0 disables it.
-        Param("recording_max_frames", "Max Frames", ParamKind.INTEGER, default=100_000, minimum=0),
+        # the disk. Recording stops once either limit is reached; 0, the default, means no limit.
+        Param("recording_max_frames", "Max Frames", ParamKind.INTEGER, default=0, minimum=0),
         Param("recording_max_seconds", "Max Duration", ParamKind.FLOAT, default=0.0, minimum=0.0),
     )
 )

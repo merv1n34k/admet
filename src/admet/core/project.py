@@ -553,6 +553,7 @@ def _video_metadata(recording: dict[str, Any]) -> dict[str, Any]:
         "acquisition_fps": float(recording.get("acquisition_fps") or 0.0),
         "converted_fps": float(recording.get("converted_fps") or 0.0),
         "fluidics_csv": str(recording.get("fluidics_csv") or ""),
+        "stopped_by": str(recording.get("stopped_by") or ""),
     }
 
 
